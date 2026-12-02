@@ -1,44 +1,77 @@
+
 package Common;
-import Asma.DataStore;
+
 import javax.swing.*;
 import java.awt.*;
-import java.sql.*;
 
-// Signup screen: creates a new Group Member account
+// Signup screen (View): displays the form and handles user interaction
 public class Signup extends BaseScreen {
 
+    private SignupController controller;
+
     // Input fields
-    private final JTextField nameField = createTextField("[A-Za-z ]{0,50}");
-    private final JTextField fatherNameField = createTextField("[A-Za-z ]{0,50}");
-    private final JTextField emailField = createTextField("\\S{0,50}");
-    private final JTextField phoneField = createTextField("[0-9]{0,11}");
-    private final JPasswordField passwordField = createPasswordField();
-    private final JPasswordField confirmField = createPasswordField();
+    private JTextField nameField;
+    private JTextField fatherNameField;
+    private JTextField emailField;
+    private JTextField phoneField;
 
-    private final JTextArea addressField = new JTextArea(3, 20);
-    private final JScrollPane addressScroll = new JScrollPane(addressField);
+    private JPasswordField passwordField;
+    private JPasswordField confirmField;
 
-    private final JRadioButton maleButton = new JRadioButton("Male");
-    private final JRadioButton femaleButton = new JRadioButton("Female");
-    private final ButtonGroup genderGroup = new ButtonGroup();
+    private JTextArea addressField;
+    private JScrollPane addressScroll;
+
+    private JRadioButton maleButton;
+    private JRadioButton femaleButton;
+    private ButtonGroup genderGroup;
 
     public Signup() {
+
         super("Signup");
 
-        // ---------- Address box ----------
+        // Create controller
+        controller = new SignupController();
+
+        // ---------- Input Fields ----------
+        nameField = createTextField("[A-Za-z ]{0,50}");
+        fatherNameField = createTextField("[A-Za-z ]{0,50}");
+        emailField = createTextField("\\S{0,50}");
+        phoneField = createTextField("[0-9]{0,11}");
+
+        passwordField = createPasswordField();
+        confirmField = createPasswordField();
+
+        addressField = new JTextArea(3, 20);
+        addressScroll = new JScrollPane(addressField);
+
+        // ---------- Address Box ----------
         addressField.setFont(FIELD_FONT);
         addressField.setLineWrap(true);
         addressField.setWrapStyleWord(true);
+
         limitInput(addressField, "[A-Za-z0-9 ,./#\\-]{0,150}");
 
-        addressScroll.setPreferredSize(new Dimension(FIELD_SIZE.width, 60));
-        addressScroll.setBorder(BorderFactory.createLineBorder(LEAF_GREEN));
+        addressScroll.setPreferredSize(
+                new Dimension(FIELD_SIZE.width, 60)
+        );
+
+        addressScroll.setBorder(
+                BorderFactory.createLineBorder(LEAF_GREEN)
+        );
 
         // ---------- Gender ----------
+        maleButton = new JRadioButton("Male");
+        femaleButton = new JRadioButton("Female");
+
+        genderGroup = new ButtonGroup();
+
         genderGroup.add(maleButton);
         genderGroup.add(femaleButton);
 
-        JPanel genderPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
+        JPanel genderPanel = new JPanel(
+                new FlowLayout(FlowLayout.LEFT, 5, 0)
+        );
+
         maleButton.setBackground(Color.WHITE);
         femaleButton.setBackground(Color.WHITE);
 
@@ -58,10 +91,14 @@ public class Signup extends BaseScreen {
         addRow(card, 8, "Confirm Password:", confirmField);
 
         JLabel hint = new JLabel(
-                "Password: 8 to 20 characters with a letter and a number");
+                "Password: 8 to 20 characters with a letter and a number"
+        );
+
         hint.setForeground(MEDIUM_GREEN);
+
         form(card).add(hint, position(1, 9));
 
+        // ---------- Buttons ----------
         JButton submitButton = createButton("Submit");
         JButton clearButton = createLightButton("Clear");
         JButton backButton = createLightButton("Back to Login");
@@ -70,17 +107,21 @@ public class Signup extends BaseScreen {
 
         contentPanel.add(card);
 
-        // ---------- Button actions ----------
+        // ---------- Button Actions ----------
         submitButton.addActionListener(e -> submit());
 
         clearButton.addActionListener(e -> {
+
             if (confirm("Do you want to clear all fields?")) {
                 clearForm();
             }
         });
 
         backButton.addActionListener(e -> {
-            if (confirm("Go back to Login? Entered information will be lost.")) {
+
+            if (confirm(
+                    "Go back to Login? Entered information will be lost.")) {
+
                 openLogin();
             }
         });
@@ -88,11 +129,12 @@ public class Signup extends BaseScreen {
         getRootPane().setDefaultButton(submitButton);
     }
 
-    // Checks inputs and saves the account in the database
+    // Handles signup submission
     private void submit() {
 
         resetBorders();
 
+        // Get values from input fields
         String name = nameField.getText().trim();
         String fatherName = fatherNameField.getText().trim();
         String email = emailField.getText().trim();
@@ -110,147 +152,126 @@ public class Signup extends BaseScreen {
             gender = "Female";
         }
 
-        // ---------- Validation ----------
-        if (name.length() < 3) {
-            fail(nameField, nameField,
-                    "Name must have at least 3 letters.");
+        // Ask for confirmation before creating account
+        if (!confirm("Do you want to create this account?")) {
+            return;
+        }
 
-        } else if (fatherName.length() < 3) {
-            fail(fatherNameField, fatherNameField,
-                    "Father Name must have at least 3 letters.");
+        // Send information to controller
+        SignupController.SignupResult result =
+                controller.createAccount(
+                        name,
+                        fatherName,
+                        email,
+                        phone,
+                        address,
+                        gender,
+                        password,
+                        confirmPassword
+                );
 
-        } else if (!email.matches(
-                "[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}")) {
-            fail(emailField, emailField,
-                    "Enter a valid email, for example name@gmail.com");
+        // Check the result
+        if (!result.success) {
 
-        } else if (!phone.matches("03[0-9]{9}")) {
-            fail(phoneField, phoneField,
-                    "Phone number must have 11 digits and start with 03.");
+            handleError(result);
 
-        } else if (address.length() < 10) {
-            fail(addressScroll, addressField,
-                    "Address must have at least 10 characters.");
+            return;
+        }
 
-        } else if (genderGroup.getSelection() == null) {
-            showError("Please select your gender.");
+        // Show success message
+        showSuccess(
+                "Account created for " + name
+                + ". Your User ID is " + result.userId
+                + ". Please log in."
+        );
 
-        } else if (!password.matches("(?=.*[A-Za-z])(?=.*[0-9])\\S{8,20}")) {
-            fail(passwordField, passwordField,
-                    "Password must have 8 to 20 characters with a letter and a number.");
+        openLogin();
+    }
 
-        } else if (!password.equals(confirmPassword)) {
-            fail(confirmField, confirmField,
-                    "Passwords do not match.");
+    // Displays errors returned by controller
+    private void handleError(SignupController.SignupResult result) {
 
-        } else if (confirm("Do you want to create this account?")) {
+        String field = result.field;
 
-            // ---------- Database connection ----------
-            try (Connection con = DBConnection.getConnection()) {
+        // Highlight the incorrect field
+        switch (field) {
 
-                if (con == null) {
-                    showError("Database connection failed.");
-                    return;
-                }
+            case "name":
+                fail(nameField, nameField, result.message);
+                break;
 
-                // Check whether email already exists
-                String checkEmail = "SELECT id FROM users WHERE Email = ?";
+            case "fatherName":
+                fail(fatherNameField, fatherNameField, result.message);
+                break;
 
-                try (PreparedStatement check = con.prepareStatement(checkEmail)) {
+            case "email":
+                fail(emailField, emailField, result.message);
+                break;
 
-                    check.setString(1, email);
+            case "phone":
+                fail(phoneField, phoneField, result.message);
+                break;
 
-                    try (ResultSet rs = check.executeQuery()) {
+            case "address":
+                fail(addressScroll, addressField, result.message);
+                break;
 
-                        if (rs.next()) {
-                            fail(emailField, emailField,
-                                    "An account with this email already exists.");
-                            return;
-                        }
-                    }
-                }
+            case "password":
+                fail(passwordField, passwordField, result.message);
+                break;
 
-                // Insert new user into database
-                String insertUser =
-                        "INSERT INTO users (name, father_name, Email, phone, address, gender, password) "
-                        + "VALUES (?, ?, ?, ?, ?, ?, ?)";
+            case "confirmPassword":
+                fail(confirmField, confirmField, result.message);
+                break;
 
-                try (PreparedStatement statement = con.prepareStatement(
-                        insertUser, Statement.RETURN_GENERATED_KEYS)) {
-
-                    statement.setString(1, name);
-                    statement.setString(2, fatherName);
-                    statement.setString(3, email);
-                    statement.setString(4, phone);
-                    statement.setString(5, address);
-                    statement.setString(6, gender);
-                    statement.setString(7, password);
-
-                    int rows = statement.executeUpdate();
-
-                    if (rows > 0) {
-
-                        // Get automatically generated user ID
-                        try (ResultSet keys = statement.getGeneratedKeys()) {
-
-                            if (keys.next()) {
-
-                                int userId = keys.getInt(1);
-
-                                // Add user to temporary application data
-                                DataStore.User user = new DataStore.User(
-                                        userId, name, email, password, "Group Member");
-
-                                DataStore.users.add(user);
-
-                                showSuccess("Account created for " + name
-                                        + ". Your User ID is " + userId
-                                        + ". Please log in.");
-
-                                openLogin();
-
-                            } else {
-                                showError("Account created, but User ID could not be retrieved.");
-                            }
-                        }
-                    }
-                }
-
-            } catch (SQLException ex) {
-                ex.printStackTrace();
-                showError("Could not create account. Please try again.\n"
-                        + ex.getMessage());
-            }
+            default:
+                showError(result.message);
+                break;
         }
     }
 
-    // Marks the wrong field in red
-    private void fail(JComponent box, JComponent focus, String message) {
+    // Marks the incorrect field in red
+    private void fail(
+            JComponent box,
+            JComponent focus,
+            String message) {
+
         setBorderColor(box, ERROR_RED);
+
         showError(message);
+
         focus.requestFocusInWindow();
     }
 
     // Changes borders back to green
     private void resetBorders() {
+
         for (JComponent field : new JComponent[]{
-                nameField, fatherNameField, emailField,
-                phoneField, passwordField, confirmField}) {
+                nameField,
+                fatherNameField,
+                emailField,
+                phoneField,
+                passwordField,
+                confirmField}) {
 
             setBorderColor(field, LEAF_GREEN);
         }
 
         addressScroll.setBorder(
-                BorderFactory.createLineBorder(LEAF_GREEN));
+                BorderFactory.createLineBorder(LEAF_GREEN)
+        );
     }
 
     // Empties all inputs
     private void clearForm() {
+
         nameField.setText("");
         fatherNameField.setText("");
         emailField.setText("");
         phoneField.setText("");
+
         addressField.setText("");
+
         passwordField.setText("");
         confirmField.setText("");
 
@@ -261,13 +282,17 @@ public class Signup extends BaseScreen {
 
     // Opens Login screen
     private void openLogin() {
+
         new Login().setVisible(true);
+
         dispose();
     }
 
-    // Runs this screen on its own
+    // Runs this screen independently
     public static void main(String[] args) {
+
         SwingUtilities.invokeLater(
-                () -> new Signup().setVisible(true));
+                () -> new Signup().setVisible(true)
+        );
     }
 }

@@ -16,14 +16,26 @@ import java.awt.*;
 public class HomeScreen extends BaseScreen {
 
     public HomeScreen() {
+
         super("Home");
 
         // ---------- Current User ----------
-        DataStore.User user = (DataStore.currentUser != null)
-                ? DataStore.currentUser
-                : DataStore.findByEmail("member@eams.com");
+        DataStore.User user = DataStore.currentUser;
 
-        DataStore.currentUser = user;
+        // Check whether a user is logged in
+        if (user == null) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Please log in first.",
+                    "Login Required",
+                    JOptionPane.WARNING_MESSAGE
+            );
+
+            new Login().setVisible(true);
+            dispose();
+            return;
+        }
 
         // ---------- Welcome Card ----------
         JPanel card = createCard("Welcome, " + user.name);
@@ -80,7 +92,7 @@ public class HomeScreen extends BaseScreen {
         menuPanel.add(joinGroupButton);
         menuPanel.add(viewActivitiesButton);
 
-        // Add the two-column menu to the card
+        // Add menu to card
         gbc = position(0, 1);
         gbc.gridwidth = 2;
         gbc.fill = GridBagConstraints.HORIZONTAL;
@@ -101,48 +113,57 @@ public class HomeScreen extends BaseScreen {
 
         // ---------- Button Actions ----------
 
+        // Add Environmental Activity
         activityButton.addActionListener(e -> {
             AddActivity screen = new AddActivity();
             openChild(screen);
             screen.setVisible(true);
         });
 
+        // Create Group
         groupButton.addActionListener(e -> {
             CreateGroup screen = new CreateGroup();
             openChild(screen);
             screen.setVisible(true);
         });
 
+        // Manage Neighborhoods
         neighborhoodButton.addActionListener(e -> {
             ManageNeighborhoods screen = new ManageNeighborhoods();
             openChild(screen);
             screen.setVisible(true);
         });
 
+        // View Neighborhoods and Groups
         viewGroupsButton.addActionListener(e -> {
             ViewGroupsScreen screen = new ViewGroupsScreen();
             openChild(screen);
             screen.setVisible(true);
         });
 
+        // Join Group
         joinGroupButton.addActionListener(e -> {
             JoinGroupScreen screen = new JoinGroupScreen();
             openChild(screen);
             screen.setVisible(true);
         });
 
+        // View Environmental Activities
         viewActivitiesButton.addActionListener(e -> {
-            ViewActivitiesScreen screen =
-                    new ViewActivitiesScreen();
-
+            ViewActivitiesScreen screen = new ViewActivitiesScreen();
             openChild(screen);
             screen.setVisible(true);
         });
 
+        // Logout
         logoutButton.addActionListener(e -> {
+
             if (confirm("Do you want to log out?")) {
+
                 DataStore.currentUser = null;
+
                 new Login().setVisible(true);
+
                 dispose();
             }
         });
@@ -150,6 +171,7 @@ public class HomeScreen extends BaseScreen {
 
     // ---------- Main Method ----------
     public static void main(String[] args) {
+
         SwingUtilities.invokeLater(() ->
                 new HomeScreen().setVisible(true)
         );
