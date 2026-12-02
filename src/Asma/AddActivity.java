@@ -1,286 +1,329 @@
+
 package Asma;
 
 import Common.BaseScreen;
+
 import javax.swing.*;
 import javax.swing.text.*;
 import java.awt.*;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 
 public class AddActivity extends BaseScreen {
 
-        private static int nextActivityId = 100;
+    private JTextField activityIdField;
+    private JTextField activityNameField;
+    private JTextArea activityDescriptionArea;
+    private JTextField dateTimeField;
 
-        private JTextField activityIdField;
-        private JTextField activityNameField;
-        private JTextArea activityDescriptionArea;
-        private JTextField dateTimeField;
+    private static final int DIALOG_WIDTH = 500;
 
-        private static final int DIALOG_WIDTH = 500;
+    // Controller
+    private final AddActivityController controller;
 
-        public AddActivity() {
-                super("Add Activity");
+    public AddActivity() {
+        super("Add Activity");
 
-                JPanel card = createCard("Add New Activity");
+        controller = new AddActivityController();
 
-                // Activity ID
-                activityIdField = createReadOnlyField(
-                                String.valueOf(nextActivityId++));
+        JPanel card = createCard("Add New Activity");
 
-                // Activity Name
-                activityNameField = createTextField("[\\p{L} ]*");
+        // Activity ID
+        activityIdField = createReadOnlyField(
+                controller.getActivityId()
+        );
 
-                // Activity Description
-                activityDescriptionArea = new JTextArea(4, 20);
-                activityDescriptionArea.setFont(FIELD_FONT);
-                activityDescriptionArea.setLineWrap(true);
-                activityDescriptionArea.setWrapStyleWord(true);
+        // Activity Name
+        activityNameField = createTextField("[\\p{L} ]*");
 
-                // Limit description to 300 characters
-                activityDescriptionArea.setDocument(new PlainDocument() {
-                        @Override
-                        public void insertString(int offset, String text,
-                                        AttributeSet attributes)
-                                        throws BadLocationException {
+        // Activity Description
+        activityDescriptionArea = new JTextArea(4, 20);
+        activityDescriptionArea.setFont(FIELD_FONT);
+        activityDescriptionArea.setLineWrap(true);
+        activityDescriptionArea.setWrapStyleWord(true);
 
-                                if (text != null && getLength() + text.length() <= 300) {
-                                        super.insertString(offset, text, attributes);
-                                }
-                        }
-                });
+        // Limit description to 300 characters
+        activityDescriptionArea.setDocument(new PlainDocument() {
+            @Override
+            public void insertString(int offset, String text,
+                                     AttributeSet attributes)
+                    throws BadLocationException {
 
-                JScrollPane descriptionScroll = new JScrollPane(
-                                activityDescriptionArea);
+                if (text != null &&
+                        getLength() + text.length() <= 300) {
 
-                descriptionScroll.setPreferredSize(
-                                new Dimension(FIELD_SIZE.width, 100));
+                    super.insertString(offset, text, attributes);
+                }
+            }
+        });
 
-                // Restore the description box border
-                descriptionScroll.setBorder(
-                                BorderFactory.createLineBorder(new Color(145, 190, 145)));
+        JScrollPane descriptionScroll =
+                new JScrollPane(activityDescriptionArea);
 
-                // Date and Time
-                String currentDateTime = LocalDateTime.now().format(
-                                DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm"));
+        descriptionScroll.setPreferredSize(
+                new Dimension(FIELD_SIZE.width, 100)
+        );
 
-                dateTimeField = createReadOnlyField(currentDateTime);
+        descriptionScroll.setBorder(
+                BorderFactory.createLineBorder(
+                        new Color(145, 190, 145)
+                )
+        );
 
-                // Add fields to card
-                addRow(card, 0, "Activity ID:", activityIdField);
-                addRow(card, 1, "Activity Name:", activityNameField);
-                addRow(card, 2, "Description:", descriptionScroll);
-                addRow(card, 3, "Date/Time Created:", dateTimeField);
+        // Date and Time
+        dateTimeField = createReadOnlyField(
+                controller.getDateTime()
+        );
 
-                // Buttons
-                JButton submitButton = createButton("Submit");
-                JButton cancelButton = createLightButton("Cancel");
+        // Add fields to card
+        addRow(card, 0, "Activity ID:", activityIdField);
+        addRow(card, 1, "Activity Name:", activityNameField);
+        addRow(card, 2, "Description:", descriptionScroll);
+        addRow(card, 3, "Date/Time Created:", dateTimeField);
 
-                addButtons(card, 4, submitButton, cancelButton);
+        // Buttons
+        JButton submitButton = createButton("Submit");
+        JButton cancelButton = createLightButton("Cancel");
 
-                submitButton.addActionListener(e -> submitActivity());
-                cancelButton.addActionListener(e -> dispose());
-                contentPanel.add(card);
-                setVisible(true);
+        addButtons(card, 4, submitButton, cancelButton);
+
+        submitButton.addActionListener(e -> submitActivity());
+
+        cancelButton.addActionListener(e -> dispose());
+
+        contentPanel.add(card);
+
+        setVisible(true);
+    }
+
+    // Handles activity submission
+    private void submitActivity() {
+
+        String activityId = activityIdField.getText();
+        String activityName = activityNameField.getText().trim();
+        String activityDescription =
+                activityDescriptionArea.getText().trim();
+        String currentDateTime = dateTimeField.getText();
+
+        // Controller validates the information
+        String error = controller.validateActivity(
+                activityName,
+                activityDescription
+        );
+
+        if (error != null) {
+            showError(error);
+            return;
         }
 
-        private void submitActivity() {
+        // Confirmation dialog
+        int choice = showConfirmationDialog(
+                activityId,
+                activityName,
+                activityDescription,
+                currentDateTime
+        );
 
-                String activityId = activityIdField.getText();
-                String activityName = activityNameField.getText().trim();
-                String activityDescription = activityDescriptionArea.getText().trim();
-                String currentDateTime = dateTimeField.getText();
-
-                // Validation
-                if (activityName.isEmpty()) {
-                        showError("Please enter the activity name.");
-                        return;
-                }
-
-                if (!activityName.matches("[\\p{L} ]+")) {
-                        showError("Activity name can only contain letters and spaces.");
-                        return;
-                }
-
-                if (activityDescription.isEmpty()) {
-                        showError("Please enter the activity description.");
-                        return;
-                }
-
-                // Confirmation dialog
-                int choice = showConfirmationDialog(
-                                activityId,
-                                activityName,
-                                activityDescription,
-                                currentDateTime);
-
-                if (choice == 0) {
-                        // Edit Activity
-                        return;
-                }
-
-                if (choice == 1) {
-                        showSuccess("Activity Saved Successfully!");
-                        dispose();
-                }
+        if (choice == 0) {
+            // Edit Activity
+            return;
         }
 
-        private int showConfirmationDialog(
-                        String activityId,
-                        String activityName,
-                        String activityDescription,
-                        String currentDateTime) {
+        if (choice == 1) {
+            showSuccess("Activity Saved Successfully!");
+            dispose();
+        }
+    }
 
-                JPanel confirmationPanel = new JPanel();
-                confirmationPanel.setLayout(
-                                new BoxLayout(confirmationPanel, BoxLayout.Y_AXIS));
-                confirmationPanel.setBackground(Color.WHITE);
-                confirmationPanel.setBorder(
-                                BorderFactory.createEmptyBorder(15, 15, 15, 15));
+    // Displays the activity information for confirmation
+    private int showConfirmationDialog(
+            String activityId,
+            String activityName,
+            String activityDescription,
+            String currentDateTime) {
 
-                // Heading
-                JLabel heading = new JLabel("Please Confirm Activity Details");
-                heading.setFont(HEADING_FONT);
-                heading.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JPanel confirmationPanel = new JPanel();
 
-                confirmationPanel.add(heading);
-                confirmationPanel.add(Box.createVerticalStrut(15));
+        confirmationPanel.setLayout(
+                new BoxLayout(
+                        confirmationPanel,
+                        BoxLayout.Y_AXIS
+                )
+        );
 
-                // Details panel
-                JPanel detailsPanel = new JPanel(new GridBagLayout());
-                detailsPanel.setBackground(Color.WHITE);
+        confirmationPanel.setBackground(Color.WHITE);
 
-                GridBagConstraints gbc = new GridBagConstraints();
-                gbc.insets = new Insets(7, 5, 7, 5);
-                gbc.anchor = GridBagConstraints.NORTHWEST;
-                gbc.fill = GridBagConstraints.HORIZONTAL;
+        confirmationPanel.setBorder(
+                BorderFactory.createEmptyBorder(15, 15, 15, 15)
+        );
 
-                // Activity ID
-                addConfirmationRow(
-                                detailsPanel, gbc, 0, "Activity ID:", activityId);
+        // Heading
+        JLabel heading =
+                new JLabel("Please Confirm Activity Details");
 
-                // Activity Name
-                addConfirmationRow(
-                                detailsPanel, gbc, 1, "Activity Name:", activityName);
+        heading.setFont(HEADING_FONT);
+        heading.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-                // Date and Time
-                addConfirmationRow(
-                                detailsPanel, gbc, 2, "Date/Time Created:", currentDateTime);
+        confirmationPanel.add(heading);
+        confirmationPanel.add(Box.createVerticalStrut(15));
 
-                // Description label
-                JLabel descriptionLabel = new JLabel("Description:");
-                descriptionLabel.setFont(LABEL_FONT);
+        // Details panel
+        JPanel detailsPanel = new JPanel(new GridBagLayout());
+        detailsPanel.setBackground(Color.WHITE);
 
-                gbc.gridx = 0;
-                gbc.gridy = 3;
-                gbc.weightx = 0;
-                detailsPanel.add(descriptionLabel, gbc);
+        GridBagConstraints gbc = new GridBagConstraints();
 
-                // Description text
-                JTextArea descriptionText = new JTextArea(activityDescription);
-                descriptionText.setFont(FIELD_FONT);
-                descriptionText.setForeground(Color.DARK_GRAY);
-                descriptionText.setBackground(Color.WHITE);
-                descriptionText.setEditable(false);
-                descriptionText.setLineWrap(true);
-                descriptionText.setWrapStyleWord(true);
-                descriptionText.setBorder(null);
+        gbc.insets = new Insets(7, 5, 7, 5);
+        gbc.anchor = GridBagConstraints.NORTHWEST;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
 
-                // Set width and calculate required height
-                int descriptionWidth = 270;
+        // Activity ID
+        addConfirmationRow(
+                detailsPanel, gbc, 0,
+                "Activity ID:", activityId
+        );
 
-                descriptionText.setSize(
-                                new Dimension(descriptionWidth, Short.MAX_VALUE));
+        // Activity Name
+        addConfirmationRow(
+                detailsPanel, gbc, 1,
+                "Activity Name:", activityName
+        );
 
-                int descriptionHeight = descriptionText.getPreferredSize().height;
+        // Date and Time
+        addConfirmationRow(
+                detailsPanel, gbc, 2,
+                "Date/Time Created:", currentDateTime
+        );
 
-                descriptionText.setPreferredSize(
-                                new Dimension(descriptionWidth, descriptionHeight));
+        // Description label
+        JLabel descriptionLabel = new JLabel("Description:");
+        descriptionLabel.setFont(LABEL_FONT);
 
-                gbc.gridx = 1;
-                gbc.gridy = 3;
-                gbc.weightx = 1;
-                gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.gridx = 0;
+        gbc.gridy = 3;
+        gbc.weightx = 0;
 
-                detailsPanel.add(descriptionText, gbc);
+        detailsPanel.add(descriptionLabel, gbc);
 
-                confirmationPanel.add(detailsPanel);
+        // Description text
+        JTextArea descriptionText =
+                new JTextArea(activityDescription);
 
-                // Dialog buttons
-                String[] options = {
-                                "Edit Activity",
-                                "Save and Exit"
-                };
+        descriptionText.setFont(FIELD_FONT);
+        descriptionText.setForeground(Color.DARK_GRAY);
+        descriptionText.setBackground(Color.WHITE);
+        descriptionText.setEditable(false);
+        descriptionText.setLineWrap(true);
+        descriptionText.setWrapStyleWord(true);
+        descriptionText.setBorder(null);
 
-                JOptionPane optionPane = new JOptionPane(
-                                confirmationPanel,
-                                JOptionPane.PLAIN_MESSAGE,
-                                JOptionPane.DEFAULT_OPTION,
-                                null,
-                                options,
-                                options[0]);
+        // Set width and calculate required height
+        int descriptionWidth = 270;
 
-                JDialog dialog = optionPane.createDialog(
-                                this,
-                                "Confirm Activity");
+        descriptionText.setSize(
+                new Dimension(descriptionWidth, Short.MAX_VALUE)
+        );
 
-                dialog.setSize(
-                                DIALOG_WIDTH,
-                                Math.max(300, descriptionHeight + 230));
+        int descriptionHeight =
+                descriptionText.getPreferredSize().height;
 
-                dialog.setResizable(false);
-                dialog.setLocationRelativeTo(this);
-                dialog.setVisible(true);
+        descriptionText.setPreferredSize(
+                new Dimension(descriptionWidth, descriptionHeight)
+        );
 
-                Object selectedOption = optionPane.getValue();
+        gbc.gridx = 1;
+        gbc.gridy = 3;
+        gbc.weightx = 1;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
 
-                if (selectedOption == null) {
-                        return -1;
-                }
+        detailsPanel.add(descriptionText, gbc);
 
-                if (selectedOption.equals(options[0])) {
-                        return 0;
-                }
+        confirmationPanel.add(detailsPanel);
 
-                if (selectedOption.equals(options[1])) {
-                        return 1;
-                }
+        // Dialog buttons
+        String[] options = {
+                "Edit Activity",
+                "Save and Exit"
+        };
 
-                return -1;
+        JOptionPane optionPane = new JOptionPane(
+                confirmationPanel,
+                JOptionPane.PLAIN_MESSAGE,
+                JOptionPane.DEFAULT_OPTION,
+                null,
+                options,
+                options[0]
+        );
+
+        JDialog dialog = optionPane.createDialog(
+                this,
+                "Confirm Activity"
+        );
+
+        dialog.setSize(
+                DIALOG_WIDTH,
+                Math.max(300, descriptionHeight + 230)
+        );
+
+        dialog.setResizable(false);
+        dialog.setLocationRelativeTo(this);
+        dialog.setVisible(true);
+
+        Object selectedOption = optionPane.getValue();
+
+        if (selectedOption == null) {
+            return -1;
         }
 
-        // Adds a label and its value to the confirmation dialog
-        private void addConfirmationRow(
-                        JPanel panel,
-                        GridBagConstraints gbc,
-                        int row,
-                        String labelText,
-                        String valueText) {
-
-                JLabel label = new JLabel(labelText);
-                label.setFont(LABEL_FONT);
-
-                JLabel value = new JLabel(
-                                "<html><div style='width:260px;'>"
-                                                + valueText.replace("&", "&amp;")
-                                                                .replace("<", "&lt;")
-                                                                .replace(">", "&gt;")
-                                                                .replace("\n", "<br>")
-                                                + "</div></html>");
-
-                value.setFont(FIELD_FONT);
-                value.setForeground(Color.DARK_GRAY);
-
-                gbc.gridx = 0;
-                gbc.gridy = row;
-                gbc.weightx = 0;
-                panel.add(label, gbc);
-
-                gbc.gridx = 1;
-                gbc.weightx = 1;
-                panel.add(value, gbc);
+        if (selectedOption.equals(options[0])) {
+            return 0;
         }
 
-        public static void main(String[] args) {
-                SwingUtilities.invokeLater(() -> new AddActivity());
+        if (selectedOption.equals(options[1])) {
+            return 1;
         }
+
+        return -1;
+    }
+
+    // Adds a label and its value to the confirmation dialog
+    private void addConfirmationRow(
+            JPanel panel,
+            GridBagConstraints gbc,
+            int row,
+            String labelText,
+            String valueText) {
+
+        JLabel label = new JLabel(labelText);
+        label.setFont(LABEL_FONT);
+
+        JLabel value = new JLabel(
+                "<html><div style='width:260px;'>"
+                        + valueText.replace("&", "&amp;")
+                        .replace("<", "&lt;")
+                        .replace(">", "&gt;")
+                        .replace("\n", "<br>")
+                        + "</div></html>"
+        );
+
+        value.setFont(FIELD_FONT);
+        value.setForeground(Color.DARK_GRAY);
+
+        gbc.gridx = 0;
+        gbc.gridy = row;
+        gbc.weightx = 0;
+
+        panel.add(label, gbc);
+
+        gbc.gridx = 1;
+        gbc.weightx = 1;
+
+        panel.add(value, gbc);
+    }
+
+    // Runs this screen independently
+    public static void main(String[] args) {
+
+        SwingUtilities.invokeLater(
+                () -> new AddActivity()
+        );
+    }
 }

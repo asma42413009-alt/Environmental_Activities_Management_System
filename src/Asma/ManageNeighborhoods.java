@@ -1,13 +1,20 @@
+
 package Asma;
 
 import Common.BaseScreen;
 import javax.swing.*;
 
-// Manage Neighborhoods screen
+// Manage Neighborhoods screen (View)
 public class ManageNeighborhoods extends BaseScreen {
 
+    private ManageNeighborhoodsController controller;
+
     public ManageNeighborhoods() {
+
         super("Manage Neighborhoods");
+
+        // Create controller
+        controller = new ManageNeighborhoodsController();
 
         // ---------- Form ----------
         JPanel card = createCard("Manage Neighborhoods");
@@ -27,28 +34,36 @@ public class ManageNeighborhoods extends BaseScreen {
         contentPanel.add(card);
 
         // ---------- Button Actions ----------
+
+        // Add Neighborhood
         addButton.addActionListener(e -> {
-            AddNeighborhood screen = new AddNeighborhood();
+            AddNeighborhood screen =
+                    controller.openAddNeighborhood();
+
             openChild(screen);
             screen.setVisible(true);
         });
 
+        // Remove Neighborhood
         removeButton.addActionListener(e -> {
-            RemoveNeighborhood screen = new RemoveNeighborhood();
+            RemoveNeighborhood screen =
+                    controller.openRemoveNeighborhood();
+
             openChild(screen);
             screen.setVisible(true);
         });
 
+        // Update Neighborhood
         updateButton.addActionListener(e -> {
-            UpdateNeighborhood screen = new UpdateNeighborhood();
+            UpdateNeighborhood screen =
+                    controller.openUpdateNeighborhood();
+
             openChild(screen);
             screen.setVisible(true);
         });
 
-        // Return to the existing HomeScreen
-        backButton.addActionListener(e -> {
-            goBack();
-        });
+        // Back to Home
+        backButton.addActionListener(e -> goBack());
     }
 
     public static void main(String[] args) {

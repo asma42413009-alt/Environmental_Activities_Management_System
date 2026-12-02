@@ -1,13 +1,13 @@
+
 package Asma;
+
 import Common.BaseScreen;
 import javax.swing.*;
 import java.awt.*;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 
 public class CreateGroup extends BaseScreen {
 
-    private static int nextGroupId = 100;
+    private final CreateGroupController controller;
 
     private JTextField groupIdField;
     private JTextField groupNameField;
@@ -18,36 +18,29 @@ public class CreateGroup extends BaseScreen {
 
         super("Create New Group");
 
+        // Create controller
+        controller = new CreateGroupController();
+
         // Create common card
         JPanel card = createCard("Create New Group");
 
         // Group ID
-        String groupId = String.valueOf(nextGroupId++);
-
-        groupIdField = createReadOnlyField(groupId);
+        groupIdField = createReadOnlyField(
+                controller.getGroupId()
+        );
 
         // Group Name
         groupNameField = createTextField("[\\p{L} ]*");
 
         // Neighborhood
-        String[] neighborhoods =
-                new String[NeighborhoodData.getAll().size() + 1];
-
-        neighborhoods[0] = "Select Neighborhood";
-
-        for (int i = 0; i < NeighborhoodData.getAll().size(); i++) {
-            neighborhoods[i + 1] =
-                    NeighborhoodData.getAll().get(i).getName();
-        }
-
-        neighborhoodBox = createComboBox(neighborhoods);
-
-        // Creation Date
-        String currentDate = LocalDate.now().format(
-                DateTimeFormatter.ofPattern("dd-MM-yyyy")
+        neighborhoodBox = createComboBox(
+                controller.getNeighborhoods()
         );
 
-        dateField = createReadOnlyField(currentDate);
+        // Creation Date
+        dateField = createReadOnlyField(
+                controller.getCreationDate()
+        );
 
         // Add form rows
         addRow(card, 0, "Group ID:", groupIdField);
@@ -62,12 +55,12 @@ public class CreateGroup extends BaseScreen {
         addButtons(card, 4, submitButton, cancelButton);
 
         // Submit button
-        submitButton.addActionListener(e -> submitGroup(groupId));
+        submitButton.addActionListener(e -> submitGroup());
 
         // Cancel button
         cancelButton.addActionListener(e -> dispose());
 
-        // Add card to the center of the screen
+        // Add card to center of screen
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.gridx = 0;
         gbc.gridy = 0;
@@ -78,31 +71,25 @@ public class CreateGroup extends BaseScreen {
     }
 
     // Handles group submission
-    private void submitGroup(String groupId) {
+    private void submitGroup() {
+
+        String groupId = controller.getGroupId();
 
         String groupName = groupNameField.getText().trim();
 
         String neighborhood =
                 neighborhoodBox.getSelectedItem().toString();
 
-        String currentDate = dateField.getText();
+        String currentDate = controller.getCreationDate();
 
-        // Validate Group Name
-        if (groupName.isEmpty()) {
-            showError("Please enter a Group Name.");
-            return;
-        }
+        // Validate group details using controller
+        String error = controller.validateGroup(
+                groupName,
+                neighborhood
+        );
 
-        if (!groupName.matches("[\\p{L} ]+")) {
-            showError(
-                    "Group Name must contain only alphabets and spaces."
-            );
-            return;
-        }
-
-        // Validate Neighborhood
-        if (neighborhood.equals("Select Neighborhood")) {
-            showError("Please select a Neighborhood.");
+        if (error != null) {
+            showError(error);
             return;
         }
 

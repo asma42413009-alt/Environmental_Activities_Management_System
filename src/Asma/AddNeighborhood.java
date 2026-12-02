@@ -1,17 +1,29 @@
+
 package Asma;
 
 import Common.BaseScreen;
 import javax.swing.*;
 import java.awt.*;
 
-// Screen for adding a new neighborhood
+// AddNeighborhoodScreen (View)
+// Displays the form for adding a new neighborhood.
 public class AddNeighborhood extends BaseScreen {
 
-    private final JTextField idField = createTextField("[A-Za-z ]{0,30}");
-    private final JTextField nameField = createTextField("[\\p{L}0-9 -]{0,100}");
-    private final JTextArea descriptionArea = new JTextArea(4, 20);
+    private final JTextField idField =
+            createTextField("[A-Za-z ]{0,30}");
+
+    private final JTextField nameField =
+            createTextField("[\\p{L}0-9 -]{0,100}");
+
+    private final JTextArea descriptionArea =
+            new JTextArea(4, 20);
+
     private final JScrollPane descriptionScroll =
             new JScrollPane(descriptionArea);
+
+    // Controller
+    private final AddNeighborhoodController controller =
+            new AddNeighborhoodController();
 
     public AddNeighborhood() {
         super("Add Neighborhood");
@@ -28,10 +40,12 @@ public class AddNeighborhood extends BaseScreen {
         limitInput(descriptionArea, "[\\s\\S]{0,300}");
 
         descriptionScroll.setPreferredSize(
-                new Dimension(FIELD_SIZE.width, 100));
+                new Dimension(FIELD_SIZE.width, 100)
+        );
 
         descriptionScroll.setBorder(
-                BorderFactory.createLineBorder(LEAF_GREEN));
+                BorderFactory.createLineBorder(LEAF_GREEN)
+        );
 
         // ---------- Form ----------
         JPanel card = createCard("Add Neighborhood");
@@ -64,58 +78,76 @@ public class AddNeighborhood extends BaseScreen {
         String name = nameField.getText().trim();
         String description = descriptionArea.getText().trim();
 
+        // Reset borders
         setBorderColor(nameField, LEAF_GREEN);
+
         descriptionScroll.setBorder(
-                BorderFactory.createLineBorder(LEAF_GREEN));
+                BorderFactory.createLineBorder(LEAF_GREEN)
+        );
 
-        if (name.isEmpty()) {
-            fail(nameField, "Please enter a neighborhood name.");
+        // Controller validates the information
+        String error = controller.validateNeighborhood(
+                name,
+                description
+        );
 
-        } else if (!name.matches("[\\p{L}0-9 -]+")) {
-            fail(nameField,
-                    "Neighborhood name can contain letters, numbers, spaces and hyphens only.");
+        if (error != null) {
 
-        } else if (description.isEmpty()) {
-            fail(descriptionScroll, "Please enter a description.");
+            // Highlight the incorrect field
+            if (name.isEmpty()
+                    || !name.matches("[\\p{L}0-9 -]+")
+                    || NeighborhoodData.findByName(name) != null) {
 
-        } else if (description.length() > 150) {
-            fail(descriptionScroll,
-                    "Description cannot exceed 150 characters.");
+                fail(nameField, error);
 
-        } else if (NeighborhoodData.findByName(name) != null) {
-            fail(nameField, "This neighborhood already exists.");
+            } else {
+                fail(descriptionScroll, error);
+            }
 
-        } else if (confirm(
+            return;
+        }
+
+        // Confirmation dialog
+        if (confirm(
                 "Neighborhood Name: " + name
                 + "\nDescription: " + description
                 + "\n\nDo you want to save this neighborhood?")) {
 
             try {
 
-                // Save neighborhood in MySQL database
-                NeighborhoodData.addNeighborhood(name, description);
+                // Controller saves neighborhood in MySQL
+                controller.saveNeighborhood(name, description);
 
                 showSuccess("Neighborhood added successfully!");
 
                 goBack();
 
             } catch (RuntimeException ex) {
-                showError("Could not add neighborhood. Please try again.");
+
+                showError(
+                        "Could not add neighborhood. Please try again."
+                );
+
                 ex.printStackTrace();
             }
         }
     }
 
-    // Highlights the incorrect field and displays an error
+    // Highlights incorrect field and displays error
     private void fail(JComponent field, String message) {
+
         setBorderColor(field, ERROR_RED);
+
         showError(message);
+
         field.requestFocusInWindow();
     }
 
-    // Runs this screen on its own
+    // Runs this screen independently
     public static void main(String[] args) {
+
         SwingUtilities.invokeLater(
-                () -> new AddNeighborhood().setVisible(true));
+                () -> new AddNeighborhood().setVisible(true)
+        );
     }
 }
