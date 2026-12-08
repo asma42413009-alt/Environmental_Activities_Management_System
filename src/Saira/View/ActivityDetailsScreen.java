@@ -7,7 +7,7 @@ import Saira.Model.ActivityModel;
 
 import javax.swing.*;
 import java.awt.*;
-import java.time.LocalDate;
+// import java.time.LocalDate;
 
 // ActivityDetailsScreen (View)
 // Shows the information of ONE activity (read-only).
@@ -38,15 +38,17 @@ public class ActivityDetailsScreen extends BaseScreen {
         // ---------- Form ----------
         JPanel card = createCard("Activity Details");
         addSubtitle(card, "Information about the selected activity");
-        addRow(card, 1, "Activity ID:", createReadOnlyField(controller.getId()));
+        addRow(card, 1, "Activity ID:", createReadOnlyField(String.valueOf(controller.getId())));
         addRow(card, 2, "Title:", createReadOnlyField(controller.getTitle()));
-        addRow(card, 3, "Location:", createReadOnlyField(controller.getLocation()));
-        addRow(card, 4, "Date:", createReadOnlyField(controller.getDate()));
-        addRow(card, 5, "Status:", createReadOnlyField(controller.getStatus()));
-        addRow(card, 6, "Description:", descriptionScroll);
+        addRow(card, 3, "Activity Type:", createReadOnlyField(controller.getType()));
+        addRow(card, 4, "Location:", createReadOnlyField(controller.getLocation()));
+        addRow(card, 5, "Date:", createReadOnlyField(controller.getDate()));
+        addRow(card, 6, "Time:", createReadOnlyField(controller.getTime()));
+        addRow(card, 7, "Status:", createReadOnlyField(controller.getStatus()));
+        addRow(card, 8, "Description:", descriptionScroll);
 
         JButton closeButton = createLightButton("Close");
-        addButtons(card, 7, closeButton);
+        addButtons(card, 9, closeButton);
 
         closeButton.addActionListener(e -> dispose());
 
@@ -57,19 +59,5 @@ public class ActivityDetailsScreen extends BaseScreen {
 
     // Runs this screen independently, showing a sample activity.
     // (No database is needed because the activity is given to the screen.)
-    public static void main(String[] args) {
-
-        ActivityModel.Activity sample = new ActivityModel.Activity(
-                1,
-                "Tree Plantation Drive",
-                "G-10 Park, Islamabad",
-                LocalDate.now().plusDays(10),
-                "Upcoming",
-                "Volunteers will plant trees in the neighborhood park."
-        );
-
-        SwingUtilities.invokeLater(
-                () -> new ActivityDetailsScreen(sample)
-        );
-    }
+    
 }

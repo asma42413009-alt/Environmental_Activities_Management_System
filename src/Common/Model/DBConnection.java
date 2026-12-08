@@ -7,7 +7,7 @@ public class DBConnection {
     public static Connection getConnection() {
 
         try {
-            String url = "jdbc:mysql://localhost:3307/EAMS database";
+            String url = "jdbc:mysql://localhost:3306/EAMS database";
             String username = "root";
             String password = "";
 

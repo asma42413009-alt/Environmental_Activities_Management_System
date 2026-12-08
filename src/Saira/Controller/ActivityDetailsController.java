@@ -3,49 +3,46 @@ package Saira.Controller;
 
 import Saira.Model.ActivityModel;
 
-// ActivityDetailsController (Controller)
-// Gives the Activity Details screen the information of one activity.
-// This screen has no input, so there is nothing to validate.
 public class ActivityDetailsController {
 
-    // Shown when the database has no value for a field
-    private static final String NOT_PROVIDED = "Not provided";
-
-    private final ActivityModel.Activity activity; // The activity to be shown
+    private final ActivityModel.Activity activity;
 
     public ActivityDetailsController(ActivityModel.Activity activity) {
         this.activity = activity;
     }
 
-    public String getId() {
-        return String.valueOf(activity.getId());
+    public int getId() {
+        return activity.getId();
     }
 
     public String getTitle() {
-        return orNotProvided(activity.getTitle());
+        return activity.getTitle();
+    }
+
+    public String getType() {
+        return activity.getType() == null ? "Not Provided" : activity.getType();
     }
 
     public String getLocation() {
-        return orNotProvided(activity.getLocation());
+        return activity.getLocation() == null ? "Not Provided" : activity.getLocation();
     }
 
     public String getDate() {
-        return orNotProvided(activity.getDateText());
+        return activity.getDateText().isEmpty()
+                ? "Not Provided" : activity.getDateText();
+    }
+
+    public String getTime() {
+        return activity.getTimeText().isEmpty()
+                ? "Not Provided" : activity.getTimeText();
     }
 
     public String getStatus() {
-        return orNotProvided(activity.getStatus());
+        return activity.getStatus() == null ? "Not Provided" : activity.getStatus();
     }
 
     public String getDescription() {
-        return orNotProvided(activity.getDescription());
-    }
-
-    // Returns the text, or "Not provided" if it is empty
-    private String orNotProvided(String text) {
-        if (text == null || text.trim().isEmpty()) {
-            return NOT_PROVIDED;
-        }
-        return text;
+        return activity.getDescription() == null
+                ? "No description available" : activity.getDescription();
     }
 }
